@@ -14,17 +14,10 @@ export const publication = defineType({
       validation: (Rule) => Rule.required(),
     }),
     defineField({
-      name: "description",
-      title: "Description",
-      description: "A brief sentence about the publication.",
-      type: "text",
-      rows: 3,
-    }),
-    defineField({
       name: "url",
       title: "URL",
       type: "url",
     }),
   ],
-  preview: { select: { title: "name", subtitle: "description" } },
+  preview: { select: { title: "name", subtitle: "url" } },
 });

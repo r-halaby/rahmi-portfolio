@@ -4,10 +4,8 @@ import { animate } from "framer-motion";
 import { Inter } from "next/font/google";
 import Link from "next/link";
 import {
-  forwardRef,
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -84,12 +82,10 @@ export function PhotoRing({ cards: input }: { cards: RingCard[] }) {
 
   const rootRef = useRef<HTMLDivElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const previewRef = useRef<HTMLDivElement>(null);
 
   // Index into `cards`: the same image repeats round the ring, so compare by position.
   const [hoveredIndex, setHoveredIndex] = useState(-1);
   const hovered = hoveredIndex >= 0 ? cards[hoveredIndex] ?? null : null;
-  const lastPointer = useRef({ x: 0, y: 0 });
   const [introDone, setIntroDone] = useState(false);
 
   const state = useRef({
@@ -199,9 +195,6 @@ export function PhotoRing({ cards: input }: { cards: RingCard[] }) {
         s.dragDistance += Math.abs(dx);
         s.lastX = e.clientX;
       }
-      lastPointer.current = { x: e.clientX, y: e.clientY };
-      const preview = previewRef.current;
-      if (preview) positionPreview(preview, e.clientX, e.clientY);
     };
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return;
@@ -240,26 +233,16 @@ export function PhotoRing({ cards: input }: { cards: RingCard[] }) {
     };
   }, []);
 
-  // Keyboard: bring the focused card to the front and show its preview beside it.
-  const onCardFocus = (index: number, el: HTMLElement) => {
+  // Keyboard: bring the focused card to the front and show its preview.
+  const onCardFocus = (index: number) => {
     const s = state.current;
     const angle = (index / count) * Math.PI * 2;
     const goal = -angle;
     // Shortest way round from where the ring is now.
     const turns = Math.round((s.target - goal) / (Math.PI * 2));
     s.target = goal + turns * Math.PI * 2;
-    const r = el.getBoundingClientRect();
-    lastPointer.current = { x: r.right, y: r.bottom };
     setHoveredIndex(index);
   };
-
-  // Place the preview once it has rendered (and so has a height to flip with).
-  useLayoutEffect(() => {
-    const preview = previewRef.current;
-    if (preview && hoveredIndex >= 0) {
-      positionPreview(preview, lastPointer.current.x, lastPointer.current.y);
-    }
-  }, [hoveredIndex]);
 
   if (count === 0) {
     return <div className="h-[100dvh]" />;
@@ -317,7 +300,7 @@ export function PhotoRing({ cards: input }: { cards: RingCard[] }) {
                   }}
                   onFocus={(e) => {
                     // Keyboard only: a mouse click also focuses, and shouldn't spin the ring.
-                    if (e.currentTarget.matches(":focus-visible")) onCardFocus(i, e.currentTarget);
+                    if (e.currentTarget.matches(":focus-visible")) onCardFocus(i);
                   }}
                   onBlur={() => setHoveredIndex((h) => (h === i ? -1 : h))}
                   className="group block -translate-x-1/2 -translate-y-1/2 outline-none [backface-visibility:visible]"
@@ -352,61 +335,45 @@ export function PhotoRing({ cards: input }: { cards: RingCard[] }) {
         </ul>
       </div>
 
-      <Preview ref={previewRef} card={hovered} className={inter.className} />
+      <Preview card={hovered} className={inter.className} />
     </div>
   );
 }
 
 // --- Hover preview ---------------------------------------------------------
-// 400x300 on desktop, 320x240 from 670 to 1199px (as on rahmi.design); hidden on
-// touch. Follows the cursor, flipped to stay on screen.
+// 400x300 on desktop, 320x240 from 670 to 1199px; hidden on touch. Fixed in the
+// bottom-right corner, 20px in, as on rahmi.design.
 
-const PREVIEW_OFFSET = 16;
+function Preview({ card, className }: { card: RingCard | null; className: string }) {
+  // Keep the last card mounted while fading out.
+  const [last, setLast] = useState<RingCard | null>(card);
+  useEffect(() => {
+    if (card) setLast(card);
+  }, [card]);
+  const shown = card ?? last;
 
-function positionPreview(el: HTMLElement, x: number, y: number) {
-  const w = el.offsetWidth;
-  const h = el.offsetHeight;
-  let left = x + PREVIEW_OFFSET;
-  let top = y + PREVIEW_OFFSET;
-  if (left + w > window.innerWidth - 8) left = x - PREVIEW_OFFSET - w;
-  if (top + h > window.innerHeight - 8) top = y - PREVIEW_OFFSET - h;
-  el.style.transform = `translate3d(${Math.max(8, left)}px, ${Math.max(8, top)}px, 0)`;
+  return (
+    <div
+      aria-hidden
+      className={`pointer-events-none fixed bottom-5 right-5 z-40 hidden w-[320px] transition-opacity duration-200 min-[670px]:block min-[1200px]:w-[400px] [@media(pointer:coarse)]:hidden ${className} ${
+        card ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      {shown && (
+        <>
+          {/* eslint-disable-next-line @next/next/no-img-element -- remote preview, loaded on hover */}
+          <img
+            src={shown.previewSrc}
+            alt=""
+            className="block aspect-[400/290] w-full object-cover"
+          />
+          {shown.client && (
+            <p className="mt-2.5 truncate text-left text-[14px] font-semibold leading-none tracking-[-0.03em] text-[#333]">
+              {shown.client}
+            </p>
+          )}
+        </>
+      )}
+    </div>
+  );
 }
-
-const Preview = forwardRef<HTMLDivElement, { card: RingCard | null; className: string }>(
-  function Preview({ card, className }, ref) {
-    // Keep the last card mounted while fading out; render a new card in the same
-    // pass so the parent can measure the preview's height when placing it.
-    const [last, setLast] = useState<RingCard | null>(card);
-    useEffect(() => {
-      if (card) setLast(card);
-    }, [card]);
-    const shown = card ?? last;
-
-    return (
-      <div
-        ref={ref}
-        aria-hidden
-        className={`pointer-events-none fixed left-0 top-0 z-40 hidden w-[320px] transition-opacity duration-200 min-[670px]:block min-[1200px]:w-[400px] [@media(pointer:coarse)]:hidden ${className} ${
-          card ? "opacity-100" : "opacity-0"
-        }`}
-      >
-        {shown && (
-          <>
-            {/* eslint-disable-next-line @next/next/no-img-element -- remote preview, loaded on hover */}
-            <img
-              src={shown.previewSrc}
-              alt=""
-              className="block aspect-[400/290] w-full object-cover"
-            />
-            {shown.client && (
-              <p className="mt-2.5 truncate text-left text-[14px] font-semibold leading-none tracking-[-0.03em] text-[#333]">
-                {shown.client}
-              </p>
-            )}
-          </>
-        )}
-      </div>
-    );
-  },
-);

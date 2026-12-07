@@ -113,12 +113,6 @@ export const writingPageQuery = /* groq */ `
   }
 `;
 
-export const publicationsQuery = /* groq */ `
-  *[_type == "publication"] {
-    _id, name, description, url
-  }
-`;
-
 export const bioQuery = /* groq */ `
   *[_type == "bio" && _id == "bio"][0] {
     photo,
