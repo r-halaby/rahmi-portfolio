@@ -25,6 +25,21 @@ const videoMember = defineArrayMember({
   ],
 });
 
+const youtubeMember = defineArrayMember({
+  type: "object",
+  name: "youtube",
+  title: "YouTube video",
+  fields: [
+    defineField({
+      name: "url",
+      title: "YouTube URL",
+      type: "url",
+      validation: (Rule) => Rule.required().uri({ scheme: ["https"] }),
+    }),
+  ],
+  preview: { select: { title: "url" }, prepare: ({ title }) => ({ title: title ?? "YouTube video" }) },
+});
+
 const richText = (extra: ReturnType<typeof defineArrayMember>[] = []) => [
   defineArrayMember({ type: "block" }),
   ...extra,
@@ -76,7 +91,7 @@ export const project = defineType({
       name: "summary",
       title: "Summary",
       type: "array",
-      of: richText([imageMember, videoMember]),
+      of: richText([imageMember, videoMember, youtubeMember]),
     }),
     defineField({
       name: "contributors",
@@ -118,13 +133,13 @@ export const project = defineType({
       name: "description",
       title: "Description",
       type: "array",
-      of: richText(),
+      of: richText([imageMember, videoMember, youtubeMember]),
     }),
     defineField({
       name: "impact",
       title: "Impact",
       type: "array",
-      of: richText(),
+      of: richText([imageMember, videoMember, youtubeMember]),
     }),
     defineField({
       name: "seoDescription",

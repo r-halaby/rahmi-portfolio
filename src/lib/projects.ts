@@ -25,8 +25,10 @@ export type ProjectVideo = {
 
 export type ProjectMedia = ProjectImage | ProjectVideo;
 
-/** Portable Text with inline image and video blocks (Summary). */
-export type ProjectRichText = (PortableTextBlock | ProjectMedia)[];
+export type ProjectYouTube = { _key: string; _type: "youtube"; url: string };
+
+/** Portable Text with inline image, video and YouTube blocks. */
+export type ProjectRichText = (PortableTextBlock | ProjectMedia | ProjectYouTube)[];
 
 export type ProjectLink = { title: string; slug: string; thumbnail: Image | null };
 
@@ -52,8 +54,8 @@ export type Project = {
   category: ProjectCategory | null;
   client: string | null;
   gallery: ProjectMedia[] | null;
-  description: PortableTextBlock[] | null;
-  impact: PortableTextBlock[] | null;
+  description: ProjectRichText | null;
+  impact: ProjectRichText | null;
   seoDescription: string | null;
   order: number | null;
   previous: ProjectLink | null;
