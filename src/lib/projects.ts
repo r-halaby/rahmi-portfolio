@@ -31,7 +31,7 @@ export type ProjectMedia = ProjectImage | ProjectVideo;
 /** Portable Text with inline image and video blocks (Summary). */
 export type ProjectRichText = (PortableTextBlock | ProjectMedia)[];
 
-export type ProjectLink = { title: string; slug: string };
+export type ProjectLink = { title: string; slug: string; thumbnail: Image | null };
 
 export type ProjectIndexItem = {
   _id: string;
