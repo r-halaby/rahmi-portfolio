@@ -27,7 +27,7 @@ async function handleSanity(req: NextRequest) {
 
   // Every project page, so prev/next links and renamed slugs stay correct.
   revalidatePath("/design");
-  revalidatePath("/index");
+  revalidatePath("/project-index"); // served at /index (see next.config.mjs)
   revalidatePath("/index/[slug]", "page");
 
   const slug = typeof body.slug === "string" ? body.slug : body.slug?.current;
