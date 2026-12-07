@@ -4,12 +4,9 @@ import { urlFor } from "@/sanity/image";
 
 // Shapes returned by the project queries in src/sanity/queries.ts.
 
-export type ProjectCategory =
-  | "Visual Identity"
-  | "Brand Expression"
-  | "Consulting"
-  | "Brand Strategy"
-  | "Research";
+import type { ProjectCategory } from "./project-categories";
+
+export { PROJECT_CATEGORIES, type ProjectCategory } from "./project-categories";
 
 export type ProjectImage = Image & {
   _key: string;
