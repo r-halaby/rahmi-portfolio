@@ -274,10 +274,10 @@ export const projectBySlugQuery = /* groq */ `
     seoDescription,
     order,
     "previous": *[${liveProjectFilter} && order < ^.order] | order(order desc)[0] {
-      title, "slug": slug.current
+      title, "slug": slug.current, thumbnail
     },
     "next": *[${liveProjectFilter} && order > ^.order] | order(order asc)[0] {
-      title, "slug": slug.current
+      title, "slug": slug.current, thumbnail
     }
   }
 `;
@@ -294,5 +294,11 @@ export const ringImagesQuery = /* groq */ `
     client,
     thumbnail,
     "images": gallery[_type == "image"] { ${mediaProjection} }
+  }
+`;
+
+export const projectSitemapQuery = /* groq */ `
+  *[${liveProjectFilter} && defined(slug.current)] | order(coalesce(order, 9999) asc) {
+    "slug": slug.current, _updatedAt
   }
 `;
