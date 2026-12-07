@@ -269,8 +269,8 @@ export const projectBySlugQuery = /* groq */ `
     category,
     client,
     gallery[] { ${mediaProjection} },
-    description,
-    impact,
+    description[] { ${richTextProjection} },
+    impact[] { ${richTextProjection} },
     seoDescription,
     order,
     "previous": *[${liveProjectFilter} && order < ^.order] | order(order desc)[0] {

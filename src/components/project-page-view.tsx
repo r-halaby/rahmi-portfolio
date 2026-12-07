@@ -4,17 +4,36 @@ import { ProjectMediaItem } from "@/components/project-media";
 import { ProjectRichText } from "@/components/project-rich-text";
 import { imageUrl, projectPath, type Project } from "@/lib/projects";
 
+function Banner({ project }: { project: Project }) {
+  const src = imageUrl(project.thumbnail, 2672, 1503);
+  if (!src) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- Sanity CDN, sized via URL
+    <img
+      src={src}
+      alt=""
+      width={16}
+      height={9}
+      loading="eager"
+      decoding="async"
+      className="aspect-video h-auto w-full object-cover"
+    />
+  );
+}
+
 // Layout measured from rahmi.design/index/for-philly-by-philly (1416px wide):
 //   top section 260px down: Summary in a 400px left column; meta block from the
 //   centre (+5px): title, then "Client." / "Category." / "Contributors." with
 //   80px labels, 10px gap, 4px between rows; 16px Arial, -0.02em, 24px leading.
-//   Then first gallery item full width at 16:9, Description, the rest of the
-//   gallery at natural size, Impact, and the full-screen next-project card.
+//   Then, 62px below, the Thumbnail as a full-width 16:9 banner; 28px gaps
+//   to the Description (with its inline media) and the Gallery (items at
+//   natural size, 32px apart); 60px to Impact; then the full-screen
+//   next-project card. Same order as the rahmi.design (Framer) template.
 
 const TEXT = "font-[Arial,sans-serif] text-base leading-6 tracking-[-0.02em] text-[#0a0a0a]";
 
 export function ProjectPageView({ project }: { project: Project }) {
-  const [lead, ...rest] = project.gallery ?? [];
+  const gallery = project.gallery ?? [];
   const contributors = (project.contributors ?? []).filter(Boolean);
   const next = project.next;
 
@@ -57,17 +76,21 @@ export function ProjectPageView({ project }: { project: Project }) {
           </div>
         </div>
 
-        {/* Gallery lead, Description, rest of the gallery, Impact */}
+        {/* Banner, Description, Gallery, Impact */}
         <div className="mt-[62px] flex flex-col gap-7">
-          {lead && <ProjectMediaItem item={lead} cover16x9 priority />}
+          <Banner project={project} />
           {project.description?.length ? (
             <div>
               <ProjectRichText value={project.description} />
             </div>
           ) : null}
-          {rest.map((item) => (
-            <ProjectMediaItem key={item._key} item={item} />
-          ))}
+          {gallery.length > 0 && (
+            <div className="flex flex-col gap-8">
+              {gallery.map((item) => (
+                <ProjectMediaItem key={item._key} item={item} />
+              ))}
+            </div>
+          )}
         </div>
         {project.impact?.length ? (
           <div className="mt-[60px]">
