@@ -289,6 +289,7 @@ export const projectSlugsQuery = /* groq */ `
 export const ringImagesQuery = /* groq */ `
   *[${liveProjectFilter}] | order(coalesce(order, 9999) asc) {
     _id,
+    title,
     "slug": slug.current,
     client,
     thumbnail,

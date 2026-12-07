@@ -65,6 +65,7 @@ export type Project = {
 
 export type RingProject = {
   _id: string;
+  title: string;
   slug: string;
   client: string | null;
   thumbnail: Image | null;
