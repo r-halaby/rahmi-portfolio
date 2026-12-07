@@ -89,7 +89,17 @@ export const structure: StructureResolver = (S) =>
             .documentId("wallpapers"),
         ),
       S.divider(),
-      ...S.documentTypeListItems().filter(
-        (item) => !SINGLETON_TYPES.has(item.getId() ?? ""),
-      ),
+      S.listItem()
+        .title("Projects")
+        .id("project")
+        .schemaType("project")
+        .child(
+          S.documentTypeList("project")
+            .title("Projects")
+            .defaultOrdering([{ field: "order", direction: "asc" }]),
+        ),
+      ...S.documentTypeListItems().filter((item) => {
+        const id = item.getId() ?? "";
+        return !SINGLETON_TYPES.has(id) && id !== "project";
+      }),
     ]);
