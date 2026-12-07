@@ -53,7 +53,7 @@ const NAV: {
   external?: boolean;
 }[] = [
   { key: "work", href: "/work", label: "Experience", labelKey: "nav.experience" },
-  { key: "portfolio", href: "https://rahmi.design/", label: "Work", labelKey: "nav.work", external: true },
+  { key: "portfolio", href: "/design", label: "Work", labelKey: "nav.work" },
   { key: "writing", href: "/writing", label: "Writing", labelKey: "nav.writing" },
   { key: "photography", href: "/photography", label: "Photography", labelKey: "nav.photography" },
   { key: "reference", href: "/reference", label: "Inspiration", labelKey: "nav.reference" },
