@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 
 // Header + menu shared by /design, /index and /index/* (the rahmi.design pages).
 // Measurements are taken from rahmi.design (Framer):
-//   wordmark 17px Helvetica Neue #0a0a0a; inset 40px (16px under 670px wide)
+//   (wordmark follows the landing page instead; see below)
 //   button 60px circle, rgba(64,64,64,.5) + 36px backdrop blur, two 28x2 lines 12px apart
 //   menu: right-aligned 40px pills, 8px 24px padding, 8px gap, 12px under the button
 
@@ -91,14 +91,15 @@ export function DesignHeader() {
   }, [open, close]);
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-[1920px] items-start justify-between p-4 min-[670px]:p-10">
-      <Link
-        href="/design"
-        className="pointer-events-auto font-['Helvetica_Neue',Helvetica,Arial,sans-serif] text-[17px] font-normal uppercase leading-none tracking-normal text-[#0a0a0a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0a0a0a]"
-      >
-        Rahmi Halaby
-      </Link>
-
+    <>
+    {/* Wordmark matches the landing page (/): 14px, tracking-wide, 32px from the left, 24px from the top. */}
+    <Link
+      href="/design"
+      className="fixed left-8 top-6 z-50 font-sans text-sm font-normal uppercase tracking-wide text-[#0a0a0a] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0a0a0a]"
+    >
+      Rahmi Halaby
+    </Link>
+    <header className="pointer-events-none fixed inset-x-0 top-0 z-50 mx-auto flex w-full max-w-[1920px] items-start justify-end p-4 min-[670px]:p-10">
       <div className="pointer-events-auto flex flex-col items-end gap-3">
         <button
           ref={buttonRef}
@@ -145,5 +146,6 @@ export function DesignHeader() {
         </nav>
       </div>
     </header>
+    </>
   );
 }
