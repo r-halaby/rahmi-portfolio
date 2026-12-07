@@ -1,10 +1,68 @@
-import { defineType, defineField } from "sanity";
+import { defineArrayMember, defineField, defineType } from "sanity";
+
+// Mirrors the rahmi.design (Framer) CMS fields, in the same order.
+
+export const PROJECT_CATEGORIES = [
+  "Visual Identity",
+  "Brand Expression",
+  "Consulting",
+  "Brand Strategy",
+  "Research",
+] as const;
+
+const imageMember = defineArrayMember({
+  type: "image",
+  name: "image",
+  title: "Image",
+  options: { hotspot: true },
+  fields: [
+    defineField({ name: "alt", title: "Alt text", type: "string" }),
+    defineField({ name: "caption", title: "Caption", type: "string" }),
+  ],
+});
+
+const videoMember = defineArrayMember({
+  type: "file",
+  name: "video",
+  title: "Video",
+  options: { accept: "video/*" },
+  fields: [
+    defineField({ name: "caption", title: "Caption", type: "string" }),
+  ],
+});
+
+const richText = (extra: ReturnType<typeof defineArrayMember>[] = []) => [
+  defineArrayMember({ type: "block" }),
+  ...extra,
+];
 
 export const project = defineType({
   name: "project",
   title: "Project",
   type: "document",
   fields: [
+    defineField({
+      name: "thumbnail",
+      title: "Thumbnail",
+      type: "image",
+      options: { hotspot: true },
+    }),
+    defineField({
+      name: "status",
+      title: "Status",
+      description: "Only Live projects appear on the site.",
+      type: "string",
+      options: {
+        list: [
+          { title: "Live", value: "live" },
+          { title: "Hidden", value: "hidden" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+      initialValue: "hidden",
+      validation: (Rule) => Rule.required(),
+    }),
     defineField({
       name: "title",
       title: "Title",
@@ -14,9 +72,40 @@ export const project = defineType({
     defineField({
       name: "slug",
       title: "Slug",
+      description: "rahmihalaby.com/index/<slug>",
       type: "slug",
+      // Sanity's default isUnique already enforces uniqueness across documents.
       options: { source: "title", maxLength: 96 },
       validation: (Rule) => Rule.required(),
+    }),
+    defineField({
+      name: "summary",
+      title: "Summary",
+      type: "array",
+      of: richText([imageMember, videoMember]),
+    }),
+    defineField({
+      name: "contributors",
+      title: "Contributors",
+      description: "One name per entry; drag to reorder.",
+      type: "array",
+      of: [defineArrayMember({ type: "string" })],
+    }),
+    defineField({
+      name: "year",
+      title: "Year",
+      type: "number",
+      validation: (Rule) =>
+        Rule.integer().min(1000).max(9999).error("Enter a 4-digit year."),
+    }),
+    defineField({
+      name: "category",
+      title: "Category",
+      type: "string",
+      options: {
+        list: PROJECT_CATEGORIES.map((c) => ({ title: c, value: c })),
+        layout: "dropdown",
+      },
     }),
     defineField({
       name: "client",
@@ -24,70 +113,43 @@ export const project = defineType({
       type: "string",
     }),
     defineField({
-      name: "role",
-      title: "Role",
-      type: "string",
+      name: "gallery",
+      title: "Gallery",
+      description: "Images and videos; drag to reorder.",
+      type: "array",
+      of: [imageMember, videoMember],
+      options: { layout: "grid" },
     }),
     defineField({
-      name: "year",
-      title: "Year",
-      type: "number",
+      name: "description",
+      title: "Description",
+      type: "array",
+      of: richText(),
     }),
     defineField({
-      name: "category",
-      title: "Category",
-      description: "Free-text tag for the archive table (e.g. Visual Identity, Consulting, Brand).",
-      type: "string",
+      name: "impact",
+      title: "Impact",
+      type: "array",
+      of: richText(),
     }),
     defineField({
-      name: "summary",
-      title: "Summary",
-      description: "Problem → what you made → what you learned. One paragraph.",
+      name: "seoDescription",
+      title: "SEO Description",
       type: "text",
-      rows: 4,
-      validation: (Rule) => Rule.required(),
-    }),
-    defineField({
-      name: "coverImage",
-      title: "Cover image",
-      type: "image",
-      options: { hotspot: true },
-    }),
-    defineField({
-      name: "body",
-      title: "Body",
-      type: "array",
-      of: [
-        { type: "block" },
-        {
-          type: "image",
-          options: { hotspot: true },
-          fields: [{ name: "caption", type: "string", title: "Caption" }],
-        },
-      ],
-    }),
-    defineField({
-      name: "tags",
-      title: "Tags",
-      type: "array",
-      of: [{ type: "reference", to: [{ type: "tag" }] }],
-    }),
-    defineField({
-      name: "featured",
-      title: "Featured",
-      description: "Surface on the landing page.",
-      type: "boolean",
-      initialValue: false,
+      rows: 3,
+      validation: (Rule) =>
+        Rule.max(160).warning("Search engines usually cut this off past 160 characters."),
     }),
     defineField({
       name: "order",
       title: "Order",
+      description: "Manual position in the Index (lowest first).",
       type: "number",
     }),
   ],
   orderings: [
     {
-      title: "Manual order",
+      title: "Order",
       name: "orderAsc",
       by: [{ field: "order", direction: "asc" }],
     },
@@ -98,6 +160,6 @@ export const project = defineType({
     },
   ],
   preview: {
-    select: { title: "title", subtitle: "client", media: "coverImage" },
+    select: { title: "title", subtitle: "client", media: "thumbnail" },
   },
 });

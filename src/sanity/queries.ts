@@ -226,3 +226,73 @@ export const artQuery = /* groq */ `
     _id, name, artist, year, url, coverImage, annotation
   }
 `;
+
+// --- Projects (rahmi.design migration) -------------------------------------
+// Only Live, published projects. Videos are `file` members, projected to
+// `file { asset->{url, mimeType} }` to match the other gallery queries.
+
+const liveProjectFilter = /* groq */ `_type == "project" && status == "live" && !(_id in path("drafts.**"))`;
+
+const mediaProjection = /* groq */ `
+  _key,
+  _type,
+  _type == "image" => {
+    asset, hotspot, crop, alt, caption,
+    "dimensions": asset->metadata.dimensions { width, height, aspectRatio }
+  },
+  _type == "video" => {
+    caption,
+    "file": { "asset": asset->{ url, mimeType } }
+  }
+`;
+
+const richTextProjection = /* groq */ `
+  ...,
+  ${mediaProjection}
+`;
+
+export const projectsIndexQuery = /* groq */ `
+  *[${liveProjectFilter}] | order(coalesce(order, 9999) asc, year desc) {
+    _id, title, "slug": slug.current, year, client, category, thumbnail, order
+  }
+`;
+
+export const projectBySlugQuery = /* groq */ `
+  *[${liveProjectFilter} && slug.current == $slug][0] {
+    _id,
+    title,
+    "slug": slug.current,
+    thumbnail,
+    summary[] { ${richTextProjection} },
+    contributors,
+    year,
+    category,
+    client,
+    gallery[] { ${mediaProjection} },
+    description,
+    impact,
+    seoDescription,
+    order,
+    "previous": *[${liveProjectFilter} && order < ^.order] | order(order desc)[0] {
+      title, "slug": slug.current
+    },
+    "next": *[${liveProjectFilter} && order > ^.order] | order(order asc)[0] {
+      title, "slug": slug.current
+    }
+  }
+`;
+
+export const projectSlugsQuery = /* groq */ `
+  *[${liveProjectFilter} && defined(slug.current)].slug.current
+`;
+
+export const ringImagesQuery = /* groq */ `
+  *[${liveProjectFilter}] | order(coalesce(order, 9999) asc) {
+    _id,
+    title,
+    "slug": slug.current,
+    client,
+    thumbnail,
+    "images": gallery[_type == "image"] { ${mediaProjection} }
+  }
+`;
