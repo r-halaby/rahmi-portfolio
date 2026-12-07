@@ -1,14 +1,8 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
+import { PROJECT_CATEGORIES } from "../../lib/project-categories";
 
 // Mirrors the rahmi.design (Framer) CMS fields, in the same order.
 
-export const PROJECT_CATEGORIES = [
-  "Visual Identity",
-  "Brand Expression",
-  "Consulting",
-  "Brand Strategy",
-  "Research",
-] as const;
 
 const imageMember = defineArrayMember({
   type: "image",
