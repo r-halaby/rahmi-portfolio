@@ -2,18 +2,22 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import type { PortableTextBlock } from "@portabletext/react";
 import {
   imageUrl,
+  type ProjectBento,
   type ProjectImage,
   type ProjectRichText,
   type ProjectVideo,
   type ProjectYouTube,
 } from "@/lib/projects";
-import { ProjectMediaItem } from "./project-media";
+import { BentoGallery } from "./bento-gallery";
+import { ProjectMediaItem, SizedMedia } from "./project-media";
 
 // Rendering rules measured from rahmi.design (Framer rich text):
 //   paragraphs follow each other with no extra space; an empty paragraph is a
 //   24px blank line; h6 is body text with 40px above it; inline images show at
 //   half their pixel width (Framer's retina sizing), capped at the column;
-//   videos and YouTube embeds fill the column.
+//   videos and YouTube embeds fill the column. An image/video with a Size set
+//   (Small/Medium/Large/Full) uses that share of the column instead; a Bento
+//   gallery block renders as a grid (see bento-gallery.tsx).
 
 const isEmptyBlock = (block: PortableTextBlock) =>
   (block.children ?? []).every(
@@ -97,8 +101,17 @@ const components: PortableTextComponents = {
     },
   },
   types: {
-    image: ({ value }) => <InlineImage value={value as ProjectImage} />,
-    video: ({ value }) => <ProjectMediaItem item={value as ProjectVideo} />,
+    image: ({ value }) => (
+      <SizedMedia item={value as ProjectImage}>
+        <InlineImage value={value as ProjectImage} />
+      </SizedMedia>
+    ),
+    video: ({ value }) => (
+      <SizedMedia item={value as ProjectVideo}>
+        <ProjectMediaItem item={value as ProjectVideo} />
+      </SizedMedia>
+    ),
+    bento: ({ value }) => <BentoGallery value={value as ProjectBento} />,
     youtube: ({ value }) => <YouTubeEmbed value={value as ProjectYouTube} />,
   },
 };

@@ -1,4 +1,12 @@
-import { imageUrl, isVideo, videoSource, type ProjectMedia } from "@/lib/projects";
+import type { CSSProperties, ReactNode } from "react";
+import {
+  imageUrl,
+  isVideo,
+  videoSource,
+  type MediaAlign,
+  type MediaSize,
+  type ProjectMedia,
+} from "@/lib/projects";
 
 // One gallery or inline item. Videos autoplay muted and loop, as on rahmi.design.
 export function ProjectMediaItem({
@@ -46,5 +54,45 @@ export function ProjectMediaItem({
       decoding="async"
       className={`${box} ${className}`}
     />
+  );
+}
+
+// Size presets, as a share of the column. Below 670px every sized item is
+// full width, since a ⅓-width image on a phone is too small to read.
+const SIZE_WIDTH: Record<Exclude<MediaSize, "auto">, string> = {
+  small: "33.333%",
+  medium: "50%",
+  large: "75%",
+  full: "100%",
+};
+
+const ALIGN_CLASS: Record<MediaAlign, string> = {
+  left: "",
+  center: "mx-auto",
+  right: "ml-auto",
+};
+
+/**
+ * Wraps one image or video at its chosen Size and Alignment. With no size (or
+ * "auto") it renders `children` untouched, so older content looks the same.
+ */
+export function SizedMedia({
+  item,
+  children,
+}: {
+  item: { size?: MediaSize | null; align?: MediaAlign | null };
+  children: ReactNode;
+}) {
+  const size = item.size ?? "auto";
+  if (size === "auto") return <>{children}</>;
+  const align = size === "full" ? "left" : (item.align ?? "left");
+  return (
+    <div
+      className={`w-full min-[670px]:w-[var(--media-w)] ${ALIGN_CLASS[align]}`}
+      style={{ "--media-w": SIZE_WIDTH[size] } as CSSProperties}
+    >
+      {/* Sized items fill their box rather than keeping the half-pixel-width cap. */}
+      <div className="[&_img]:!max-w-full">{children}</div>
+    </div>
   );
 }

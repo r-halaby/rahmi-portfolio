@@ -8,7 +8,13 @@ import type { ProjectCategory } from "./project-categories";
 
 export { PROJECT_CATEGORIES, type ProjectCategory } from "./project-categories";
 
-export type ProjectImage = Image & {
+/** Width of a single image/video in the column; "auto" = original behaviour. */
+export type MediaSize = "auto" | "small" | "medium" | "large" | "full";
+export type MediaAlign = "left" | "center" | "right";
+
+type MediaLayout = { size?: MediaSize | null; align?: MediaAlign | null };
+
+export type ProjectImage = Image & MediaLayout & {
   _key: string;
   _type: "image";
   alt?: string | null;
@@ -16,7 +22,7 @@ export type ProjectImage = Image & {
   dimensions?: { width: number; height: number; aspectRatio: number } | null;
 };
 
-export type ProjectVideo = {
+export type ProjectVideo = MediaLayout & {
   _key: string;
   _type: "video";
   caption?: string | null;
@@ -27,8 +33,28 @@ export type ProjectMedia = ProjectImage | ProjectVideo;
 
 export type ProjectYouTube = { _key: string; _type: "youtube"; url: string };
 
-/** Portable Text with inline image, video and YouTube blocks. */
-export type ProjectRichText = (PortableTextBlock | ProjectMedia | ProjectYouTube)[];
+export type BentoTile = ProjectMedia & { colSpan?: number | null; rowSpan?: number | null };
+
+export type BentoRowShape = "square" | "4:3" | "16:9" | "3:4";
+
+export type ProjectBento = {
+  _key: string;
+  _type: "bento";
+  columns?: number | null;
+  rowShape?: BentoRowShape | null;
+  items?: BentoTile[] | null;
+};
+
+/** One entry of the Gallery field. */
+export type ProjectGalleryItem = ProjectMedia | ProjectBento;
+
+/** Portable Text with inline image, video, bento and YouTube blocks. */
+export type ProjectRichText = (
+  | PortableTextBlock
+  | ProjectMedia
+  | ProjectBento
+  | ProjectYouTube
+)[];
 
 export type ProjectLink = { title: string; slug: string; thumbnail: Image | null };
 
@@ -53,7 +79,7 @@ export type Project = {
   year: number | null;
   category: ProjectCategory | null;
   client: string | null;
-  gallery: ProjectMedia[] | null;
+  gallery: ProjectGalleryItem[] | null;
   description: ProjectRichText | null;
   impact: ProjectRichText | null;
   seoDescription: string | null;
@@ -75,6 +101,9 @@ export const projectPath = (slug: string) => `/index/${slug}`;
 
 export const isVideo = (item: ProjectMedia): item is ProjectVideo =>
   item._type === "video";
+
+export const isBento = (item: ProjectGalleryItem): item is ProjectBento =>
+  item._type === "bento";
 
 export const isImage = (item: ProjectMedia): item is ProjectImage =>
   item._type === "image";

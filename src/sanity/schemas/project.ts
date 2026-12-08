@@ -4,6 +4,45 @@ import { PROJECT_CATEGORIES } from "../../lib/project-categories";
 // Mirrors the rahmi.design (Framer) CMS fields, in the same order.
 
 
+// Display size of a single image or video in the page column. "Auto" keeps
+// the original behaviour (inline images at half their pixel width, gallery
+// items and videos full width), so existing content is unchanged.
+const sizeField = defineField({
+  name: "size",
+  title: "Size",
+  type: "string",
+  options: {
+    list: [
+      { title: "Auto", value: "auto" },
+      { title: "Small (⅓)", value: "small" },
+      { title: "Medium (½)", value: "medium" },
+      { title: "Large (¾)", value: "large" },
+      { title: "Full width", value: "full" },
+    ],
+    layout: "radio",
+    direction: "horizontal",
+  },
+  initialValue: "auto",
+});
+
+const alignField = defineField({
+  name: "align",
+  title: "Alignment",
+  description: "Where a smaller-than-full image sits in the column.",
+  type: "string",
+  options: {
+    list: [
+      { title: "Left", value: "left" },
+      { title: "Center", value: "center" },
+      { title: "Right", value: "right" },
+    ],
+    layout: "radio",
+    direction: "horizontal",
+  },
+  initialValue: "left",
+  hidden: ({ parent }) => !parent?.size || parent.size === "auto" || parent.size === "full",
+});
+
 const imageMember = defineArrayMember({
   type: "image",
   name: "image",
@@ -12,6 +51,8 @@ const imageMember = defineArrayMember({
   fields: [
     defineField({ name: "alt", title: "Alt text", type: "string" }),
     defineField({ name: "caption", title: "Caption", type: "string" }),
+    sizeField,
+    alignField,
   ],
 });
 
@@ -22,7 +63,104 @@ const videoMember = defineArrayMember({
   options: { accept: "video/*" },
   fields: [
     defineField({ name: "caption", title: "Caption", type: "string" }),
+    sizeField,
+    alignField,
   ],
+});
+
+// --- Bento gallery ---------------------------------------------------------
+// A grid of images/videos where each tile spans 1–4 columns and 1–3 rows.
+// Tiles are cropped to fill their cell (using the image's hotspot).
+
+const spanFields = [
+  defineField({
+    name: "colSpan",
+    title: "Width (columns)",
+    type: "number",
+    options: { list: [1, 2, 3, 4], layout: "radio", direction: "horizontal" },
+    initialValue: 1,
+  }),
+  defineField({
+    name: "rowSpan",
+    title: "Height (rows)",
+    type: "number",
+    options: { list: [1, 2, 3], layout: "radio", direction: "horizontal" },
+    initialValue: 1,
+  }),
+];
+
+const bentoMember = defineArrayMember({
+  type: "object",
+  name: "bento",
+  title: "Bento gallery",
+  fields: [
+    defineField({
+      name: "items",
+      title: "Tiles",
+      description: "Drag to reorder. Open a tile to set how many columns and rows it spans.",
+      type: "array",
+      of: [
+        defineArrayMember({
+          type: "image",
+          name: "image",
+          title: "Image",
+          options: { hotspot: true },
+          fields: [
+            defineField({ name: "alt", title: "Alt text", type: "string" }),
+            ...spanFields,
+          ],
+        }),
+        defineArrayMember({
+          type: "file",
+          name: "video",
+          title: "Video",
+          options: { accept: "video/*" },
+          fields: [
+            defineField({ name: "caption", title: "Caption", type: "string" }),
+            ...spanFields,
+          ],
+        }),
+      ],
+      options: { layout: "grid" },
+      validation: (Rule) => Rule.min(1),
+    }),
+    defineField({
+      name: "columns",
+      title: "Columns",
+      description: "On phones the grid drops to 2 columns.",
+      type: "number",
+      options: { list: [2, 3, 4], layout: "radio", direction: "horizontal" },
+      initialValue: 3,
+    }),
+    defineField({
+      name: "rowShape",
+      title: "Row height",
+      description: "Height of one row, relative to one column's width.",
+      type: "string",
+      options: {
+        list: [
+          { title: "Square", value: "square" },
+          { title: "4:3", value: "4:3" },
+          { title: "16:9", value: "16:9" },
+          { title: "Tall 3:4", value: "3:4" },
+        ],
+        layout: "radio",
+        direction: "horizontal",
+      },
+      initialValue: "4:3",
+    }),
+  ],
+  preview: {
+    select: { items: "items", columns: "columns", media: "items.0" },
+    prepare: ({ items, columns, media }) => {
+      const n = Array.isArray(items) ? items.length : 0;
+      return {
+        title: "Bento gallery",
+        subtitle: `${n} tile${n === 1 ? "" : "s"} · ${columns ?? 3} columns`,
+        media,
+      };
+    },
+  },
 });
 
 const youtubeMember = defineArrayMember({
@@ -91,7 +229,7 @@ export const project = defineType({
       name: "summary",
       title: "Summary",
       type: "array",
-      of: richText([imageMember, videoMember, youtubeMember]),
+      of: richText([imageMember, videoMember, bentoMember, youtubeMember]),
     }),
     defineField({
       name: "contributors",
@@ -126,20 +264,20 @@ export const project = defineType({
       title: "Gallery",
       description: "Images and videos; drag to reorder.",
       type: "array",
-      of: [imageMember, videoMember],
+      of: [imageMember, videoMember, bentoMember],
       options: { layout: "grid" },
     }),
     defineField({
       name: "description",
       title: "Description",
       type: "array",
-      of: richText([imageMember, videoMember, youtubeMember]),
+      of: richText([imageMember, videoMember, bentoMember, youtubeMember]),
     }),
     defineField({
       name: "impact",
       title: "Impact",
       type: "array",
-      of: richText([imageMember, videoMember, youtubeMember]),
+      of: richText([imageMember, videoMember, bentoMember, youtubeMember]),
     }),
     defineField({
       name: "seoDescription",
