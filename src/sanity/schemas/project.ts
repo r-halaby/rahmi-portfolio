@@ -43,6 +43,18 @@ const alignField = defineField({
   hidden: ({ parent }) => !parent?.size || parent.size === "auto" || parent.size === "full",
 });
 
+// Newspaper-style float: the paragraphs that come after the image flow around it.
+const wrapField = defineField({
+  name: "wrap",
+  title: "Wrap text",
+  description:
+    "Text after this image flows around it. Place the image just above the paragraph that should wrap. Works in Summary, Description and Impact; phones stack it as normal.",
+  type: "boolean",
+  initialValue: false,
+  hidden: ({ parent }) =>
+    !["small", "medium", "large"].includes(parent?.size) || parent?.align === "center",
+});
+
 const imageMember = defineArrayMember({
   type: "image",
   name: "image",
@@ -53,6 +65,7 @@ const imageMember = defineArrayMember({
     defineField({ name: "caption", title: "Caption", type: "string" }),
     sizeField,
     alignField,
+    wrapField,
   ],
 });
 
@@ -65,6 +78,7 @@ const videoMember = defineArrayMember({
     defineField({ name: "caption", title: "Caption", type: "string" }),
     sizeField,
     alignField,
+    wrapField,
   ],
 });
 

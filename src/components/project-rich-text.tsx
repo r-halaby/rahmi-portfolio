@@ -1,5 +1,6 @@
 import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import type { PortableTextBlock } from "@portabletext/react";
+import type { ReactNode } from "react";
 import {
   imageUrl,
   type ProjectBento,
@@ -9,7 +10,7 @@ import {
   type ProjectYouTube,
 } from "@/lib/projects";
 import { BentoGallery } from "./bento-gallery";
-import { ProjectMediaItem, SizedMedia } from "./project-media";
+import { ProjectMediaItem, SizedMedia, wrapsText } from "./project-media";
 
 // Rendering rules measured from rahmi.design (Framer rich text):
 //   paragraphs follow each other with no extra space; an empty paragraph is a
@@ -17,7 +18,10 @@ import { ProjectMediaItem, SizedMedia } from "./project-media";
 //   half their pixel width (Framer's retina sizing), capped at the column;
 //   videos and YouTube embeds fill the column. An image/video with a Size set
 //   (Small/Medium/Large/Full) uses that share of the column instead; a Bento
-//   gallery block renders as a grid (see bento-gallery.tsx).
+//   gallery block renders as a grid (see bento-gallery.tsx). With "Wrap text"
+//   on, a Small/Medium/Large left/right image floats and the paragraphs after
+//   it flow around it; any other media clears below the float. The whole
+//   field is a flow-root so a float never spills into the next section.
 
 const isEmptyBlock = (block: PortableTextBlock) =>
   (block.children ?? []).every(
@@ -73,6 +77,18 @@ function YouTubeEmbed({ value }: { value: ProjectYouTube }) {
   );
 }
 
+/** Media that doesn't wrap text starts below any float above it. */
+function ClearUnlessWrapped({
+  item,
+  children,
+}: {
+  item: ProjectImage | ProjectVideo;
+  children: ReactNode;
+}) {
+  if (wrapsText(item)) return <>{children}</>;
+  return <div className="clear-both">{children}</div>;
+}
+
 const components: PortableTextComponents = {
   block: {
     normal: ({ children, value }) =>
@@ -102,21 +118,37 @@ const components: PortableTextComponents = {
   },
   types: {
     image: ({ value }) => (
-      <SizedMedia item={value as ProjectImage}>
-        <InlineImage value={value as ProjectImage} />
-      </SizedMedia>
+      <ClearUnlessWrapped item={value as ProjectImage}>
+        <SizedMedia item={value as ProjectImage} allowWrap>
+          <InlineImage value={value as ProjectImage} />
+        </SizedMedia>
+      </ClearUnlessWrapped>
     ),
     video: ({ value }) => (
-      <SizedMedia item={value as ProjectVideo}>
-        <ProjectMediaItem item={value as ProjectVideo} />
-      </SizedMedia>
+      <ClearUnlessWrapped item={value as ProjectVideo}>
+        <SizedMedia item={value as ProjectVideo} allowWrap>
+          <ProjectMediaItem item={value as ProjectVideo} />
+        </SizedMedia>
+      </ClearUnlessWrapped>
     ),
-    bento: ({ value }) => <BentoGallery value={value as ProjectBento} />,
-    youtube: ({ value }) => <YouTubeEmbed value={value as ProjectYouTube} />,
+    bento: ({ value }) => (
+      <div className="clear-both">
+        <BentoGallery value={value as ProjectBento} />
+      </div>
+    ),
+    youtube: ({ value }) => (
+      <div className="clear-both">
+        <YouTubeEmbed value={value as ProjectYouTube} />
+      </div>
+    ),
   },
 };
 
 export function ProjectRichText({ value }: { value: ProjectRichText | null | undefined }) {
   if (!value?.length) return null;
-  return <PortableText value={value as never} components={components} />;
+  return (
+    <div className="flow-root">
+      <PortableText value={value as never} components={components} />
+    </div>
+  );
 }
