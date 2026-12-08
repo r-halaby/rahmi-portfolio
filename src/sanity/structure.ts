@@ -100,6 +100,7 @@ export const structure: StructureResolver = (S) =>
         ),
       ...S.documentTypeListItems().filter((item) => {
         const id = item.getId() ?? "";
-        return !SINGLETON_TYPES.has(id) && id !== "project";
+        // media.tag belongs to the Media library plugin; tags are managed in its tab.
+        return !SINGLETON_TYPES.has(id) && id !== "project" && id !== "media.tag";
       }),
     ]);
