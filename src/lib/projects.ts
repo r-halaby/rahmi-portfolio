@@ -12,7 +12,12 @@ export { PROJECT_CATEGORIES, type ProjectCategory } from "./project-categories";
 export type MediaSize = "auto" | "small" | "medium" | "large" | "full";
 export type MediaAlign = "left" | "center" | "right";
 
-type MediaLayout = { size?: MediaSize | null; align?: MediaAlign | null };
+type MediaLayout = {
+  size?: MediaSize | null;
+  align?: MediaAlign | null;
+  /** Float beside the following text (rich text only). */
+  wrap?: boolean | null;
+};
 
 export type ProjectImage = Image & MediaLayout & {
   _key: string;

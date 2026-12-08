@@ -231,11 +231,11 @@ const mediaProjection = /* groq */ `
   _key,
   _type,
   _type == "image" => {
-    asset, hotspot, crop, alt, caption, size, align,
+    asset, hotspot, crop, alt, caption, size, align, wrap,
     "dimensions": asset->metadata.dimensions { width, height, aspectRatio }
   },
   _type == "video" => {
-    caption, size, align,
+    caption, size, align, wrap,
     "file": { "asset": asset->{ url, mimeType } }
   }
 `;

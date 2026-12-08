@@ -72,23 +72,44 @@ const ALIGN_CLASS: Record<MediaAlign, string> = {
   right: "ml-auto",
 };
 
+// Floated (text-wrapped) items: 20px between image and text, 8px below.
+const FLOAT_CLASS: Record<"left" | "right", string> = {
+  left: "min-[670px]:float-left min-[670px]:mr-5 min-[670px]:mb-2",
+  right: "min-[670px]:float-right min-[670px]:ml-5 min-[670px]:mb-2",
+};
+
+/** Whether this item floats with text wrapping around it. */
+export const wrapsText = (item: {
+  size?: MediaSize | null;
+  align?: MediaAlign | null;
+  wrap?: boolean | null;
+}) =>
+  !!item.wrap &&
+  (item.size === "small" || item.size === "medium" || item.size === "large") &&
+  item.align !== "center";
+
 /**
  * Wraps one image or video at its chosen Size and Alignment. With no size (or
  * "auto") it renders `children` untouched, so older content looks the same.
+ * `allowWrap` (rich text only) lets a Small/Medium/Large left/right item float
+ * so the following paragraphs wrap around it.
  */
 export function SizedMedia({
   item,
   children,
+  allowWrap = false,
 }: {
-  item: { size?: MediaSize | null; align?: MediaAlign | null };
+  item: { size?: MediaSize | null; align?: MediaAlign | null; wrap?: boolean | null };
   children: ReactNode;
+  allowWrap?: boolean;
 }) {
   const size = item.size ?? "auto";
   if (size === "auto") return <>{children}</>;
   const align = size === "full" ? "left" : (item.align ?? "left");
+  const float = allowWrap && wrapsText(item) && align !== "center" ? FLOAT_CLASS[align] : "";
   return (
     <div
-      className={`w-full min-[670px]:w-[var(--media-w)] ${ALIGN_CLASS[align]}`}
+      className={`w-full min-[670px]:w-[var(--media-w)] ${float || ALIGN_CLASS[align]}`}
       style={{ "--media-w": SIZE_WIDTH[size] } as CSSProperties}
     >
       {/* Sized items fill their box rather than keeping the half-pixel-width cap. */}
