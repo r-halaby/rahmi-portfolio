@@ -231,18 +231,33 @@ const mediaProjection = /* groq */ `
   _key,
   _type,
   _type == "image" => {
-    asset, hotspot, crop, alt, caption,
+    asset, hotspot, crop, alt, caption, size, align,
     "dimensions": asset->metadata.dimensions { width, height, aspectRatio }
   },
   _type == "video" => {
-    caption,
+    caption, size, align,
     "file": { "asset": asset->{ url, mimeType } }
   }
 `;
 
+// Bento tiles are images/videos with a column and row span.
+const bentoProjection = /* groq */ `
+  _type == "bento" => {
+    columns,
+    rowShape,
+    "items": items[] { ${mediaProjection}, colSpan, rowSpan }
+  }
+`;
+
+const galleryProjection = /* groq */ `
+  ${mediaProjection},
+  ${bentoProjection}
+`;
+
 const richTextProjection = /* groq */ `
   ...,
-  ${mediaProjection}
+  ${mediaProjection},
+  ${bentoProjection}
 `;
 
 export const projectsIndexQuery = /* groq */ `
@@ -262,7 +277,7 @@ export const projectBySlugQuery = /* groq */ `
     year,
     category,
     client,
-    gallery[] { ${mediaProjection} },
+    gallery[] { ${galleryProjection} },
     description[] { ${richTextProjection} },
     impact[] { ${richTextProjection} },
     seoDescription,
@@ -287,7 +302,10 @@ export const ringImagesQuery = /* groq */ `
     "slug": slug.current,
     client,
     thumbnail,
-    "images": gallery[_type == "image"] { ${mediaProjection} }
+    "images": [
+      ...gallery[_type == "image"] { ${mediaProjection} },
+      ...gallery[_type == "bento"].items[][_type == "image"] { ${mediaProjection} }
+    ]
   }
 `;
 

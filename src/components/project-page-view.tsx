@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { NextProjectCard } from "@/components/next-project-card";
-import { ProjectMediaItem } from "@/components/project-media";
+import { BentoGallery } from "@/components/bento-gallery";
+import { ProjectMediaItem, SizedMedia } from "@/components/project-media";
 import { ProjectRichText } from "@/components/project-rich-text";
-import { imageUrl, projectPath, type Project } from "@/lib/projects";
+import { imageUrl, isBento, projectPath, type Project } from "@/lib/projects";
 
 function Banner({ project }: { project: Project }) {
   const src = imageUrl(project.thumbnail, 2672, 1503);
@@ -86,9 +87,15 @@ export function ProjectPageView({ project }: { project: Project }) {
           ) : null}
           {gallery.length > 0 && (
             <div className="flex flex-col gap-8">
-              {gallery.map((item) => (
-                <ProjectMediaItem key={item._key} item={item} />
-              ))}
+              {gallery.map((item) =>
+                isBento(item) ? (
+                  <BentoGallery key={item._key} value={item} />
+                ) : (
+                  <SizedMedia key={item._key} item={item}>
+                    <ProjectMediaItem item={item} />
+                  </SizedMedia>
+                ),
+              )}
             </div>
           )}
         </div>
