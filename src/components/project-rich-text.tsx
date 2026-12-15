@@ -17,8 +17,8 @@ import { ProjectMediaItem, SizedMedia, wrapsText } from "./project-media";
 //   24px blank line; h6 is body text with 40px above it; inline images show at
 //   half their pixel width (Framer's retina sizing), capped at the column;
 //   videos and YouTube embeds fill the column. An image/video with a Size set
-//   (Small/Medium/Large/Full) uses that share of the column instead; a Bento
-//   gallery block renders as a grid (see bento-gallery.tsx). With "Wrap text"
+//   (Small/Medium/Large/Full) uses that share of the column instead; a Masonry
+//   gallery block renders as a masonry grid (see bento-gallery.tsx). With "Wrap text"
 //   on, a Small/Medium/Large left/right image floats and the paragraphs after
 //   it flow around it; any other media clears below the float. The whole
 //   field is a flow-root so a float never spills into the next section.

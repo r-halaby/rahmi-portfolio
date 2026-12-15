@@ -38,15 +38,12 @@ export type ProjectMedia = ProjectImage | ProjectVideo;
 
 export type ProjectYouTube = { _key: string; _type: "youtube"; url: string };
 
-export type BentoTile = ProjectMedia & { colSpan?: number | null; rowSpan?: number | null };
-
-export type BentoRowShape = "square" | "4:3" | "16:9" | "3:4";
+export type BentoTile = ProjectMedia;
 
 export type ProjectBento = {
   _key: string;
   _type: "bento";
   columns?: number | null;
-  rowShape?: BentoRowShape | null;
   items?: BentoTile[] | null;
 };
 

@@ -82,9 +82,11 @@ const videoMember = defineArrayMember({
   ],
 });
 
-// --- Bento gallery ---------------------------------------------------------
-// A grid of images/videos where each tile spans 1–4 columns and 1–3 rows.
-// Tiles are cropped to fill their cell (using the image's hotspot).
+// --- Masonry gallery -------------------------------------------------------
+// Images/videos in equal-width columns, each at its own aspect ratio (no
+// cropping). The type is still named "bento" so existing content keeps
+// working. colSpan/rowSpan/rowShape are left over from the old bento grid:
+// hidden, not removed, so older documents don't show "unknown field" warnings.
 
 const spanFields = [
   defineField({
@@ -93,6 +95,7 @@ const spanFields = [
     type: "number",
     options: { list: [1, 2, 3, 4], layout: "radio", direction: "horizontal" },
     initialValue: 1,
+    hidden: true,
   }),
   defineField({
     name: "rowSpan",
@@ -100,18 +103,19 @@ const spanFields = [
     type: "number",
     options: { list: [1, 2, 3], layout: "radio", direction: "horizontal" },
     initialValue: 1,
+    hidden: true,
   }),
 ];
 
 const bentoMember = defineArrayMember({
   type: "object",
   name: "bento",
-  title: "Bento gallery",
+  title: "Masonry gallery",
   fields: [
     defineField({
       name: "items",
       title: "Tiles",
-      description: "Drag to reorder. Open a tile to set how many columns and rows it spans.",
+      description: "Drag to reorder. Each image or video keeps its own aspect ratio.",
       type: "array",
       of: [
         defineArrayMember({
@@ -162,6 +166,7 @@ const bentoMember = defineArrayMember({
         direction: "horizontal",
       },
       initialValue: "4:3",
+      hidden: true,
     }),
   ],
   preview: {
@@ -169,7 +174,7 @@ const bentoMember = defineArrayMember({
     prepare: ({ items, columns, media }) => {
       const n = Array.isArray(items) ? items.length : 0;
       return {
-        title: "Bento gallery",
+        title: "Masonry gallery",
         subtitle: `${n} tile${n === 1 ? "" : "s"} · ${columns ?? 3} columns`,
         media,
       };
