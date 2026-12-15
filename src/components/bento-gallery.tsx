@@ -1,125 +1,208 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useCallback, useMemo, useState, type CSSProperties } from "react";
 import {
   imageUrl,
   isVideo,
   videoSource,
-  type BentoRowShape,
   type BentoTile,
   type ProjectBento,
   type ProjectImage,
 } from "@/lib/projects";
 
-// Bento gallery: a grid of tiles where each spans 1–4 columns and 1–3 rows.
-// Row height is a fixed share of one column's width (container query units),
-// so tiles keep their shape at any width. `grid-flow-dense` back-fills gaps
-// left by big tiles. Phones always get 2 columns; spans are capped to fit.
+// Masonry gallery (the Sanity block is still called "bento" for data
+// compatibility). Every tile keeps the aspect ratio of its upload: nothing is
+// cropped. Tiles stay in Studio order, each placed in the currently shortest
+// column, like Pinterest.
+//
+// Placement is computed in render for both breakpoints (2 columns on phones,
+// the chosen count from 670px up) and handed to CSS as variables, so the
+// layout is right on the server-rendered page without measuring anything:
+// a column's width is derived from the container width with container query
+// units, and a tile's top is (sum of 1/aspect above it) × column width plus
+// one gap per tile above it.
+//
+// Image ratios come from Sanity's asset metadata (adjusted for any crop set in
+// Studio). Sanity doesn't store video dimensions, so videos start as 16:9 and
+// snap to their real ratio once their metadata loads.
 
 const GAP_PX = 10;
+const MOBILE_COLUMNS = 2;
+const VIDEO_FALLBACK_ASPECT = 16 / 9;
+const IMAGE_FALLBACK_ASPECT = 4 / 3;
 
-const ROW_RATIO: Record<BentoRowShape, number> = {
-  square: 1,
-  "4:3": 3 / 4,
-  "16:9": 9 / 16,
-  "3:4": 4 / 3,
-};
-
-// Static class maps so Tailwind can see every class it needs to generate.
+// Static class map so Tailwind can see every class it needs to generate.
 const COLS_CLASS: Record<number, string> = {
   2: "[--cols:2]",
   3: "[--cols:2] min-[670px]:[--cols:3]",
   4: "[--cols:2] min-[670px]:[--cols:4]",
 };
-const MOBILE_COL_SPAN: Record<number, string> = { 1: "col-span-1", 2: "col-span-2" };
-const DESKTOP_COL_SPAN: Record<number, string> = {
-  1: "min-[670px]:col-span-1",
-  2: "min-[670px]:col-span-2",
-  3: "min-[670px]:col-span-3",
-  4: "min-[670px]:col-span-4",
-};
-const ROW_SPAN: Record<number, string> = { 1: "row-span-1", 2: "row-span-2", 3: "row-span-3" };
 
-const clamp = (n: number | null | undefined, max: number) =>
-  Math.min(Math.max(Math.round(n ?? 1), 1), max);
-
-/** object-position from the image's hotspot, adjusted for any crop. */
-function hotspotPosition(image: ProjectImage): string | undefined {
-  const h = image.hotspot;
-  if (!h) return undefined;
-  const c = image.crop ?? { left: 0, right: 0, top: 0, bottom: 0 };
-  const w = 1 - (c.left ?? 0) - (c.right ?? 0);
-  const v = 1 - (c.top ?? 0) - (c.bottom ?? 0);
-  const x = w > 0 ? (h.x - (c.left ?? 0)) / w : 0.5;
-  const y = v > 0 ? (h.y - (c.top ?? 0)) / v : 0.5;
-  const pct = (n: number) => `${Math.round(Math.min(Math.max(n, 0), 1) * 100)}%`;
-  return `${pct(x)} ${pct(y)}`;
+/** Width ÷ height of the image as served (Sanity applies the crop). */
+function imageAspect(image: ProjectImage): number | null {
+  const d = image.dimensions;
+  if (!d?.width || !d?.height) return null;
+  const c = image.crop;
+  const w = d.width * (1 - (c?.left ?? 0) - (c?.right ?? 0));
+  const h = d.height * (1 - (c?.top ?? 0) - (c?.bottom ?? 0));
+  return w > 0 && h > 0 ? w / h : null;
 }
 
-function Tile({ tile, columns }: { tile: BentoTile; columns: number }) {
-  const colSpan = clamp(tile.colSpan, columns);
-  const rowSpan = clamp(tile.rowSpan, 3);
-  const cell = `${MOBILE_COL_SPAN[Math.min(colSpan, 2)]} ${DESKTOP_COL_SPAN[colSpan]} ${ROW_SPAN[rowSpan]} overflow-hidden`;
+type Slot = { col: number; units: number; above: number };
+
+/**
+ * Shortest-column placement. Heights are in column widths (1/aspect per tile);
+ * `gapShare` is the gap as a share of a typical column width, so the gaps
+ * count when comparing columns.
+ */
+function place(aspects: number[], columns: number, gapShare: number) {
+  const units = new Array<number>(columns).fill(0);
+  const counts = new Array<number>(columns).fill(0);
+  const slots: Slot[] = aspects.map((aspect) => {
+    let col = 0;
+    for (let c = 1; c < columns; c++) {
+      if (units[c] + counts[c] * gapShare < units[col] + counts[col] * gapShare - 1e-9) col = c;
+    }
+    const slot = { col, units: units[col], above: counts[col] };
+    units[col] += 1 / aspect;
+    counts[col] += 1;
+    return slot;
+  });
+  // Container height = the tallest column; let CSS pick it at the real width.
+  const heights = units
+    .map((u, c) => (counts[c] ? `calc(var(--cw) * ${u} + ${(counts[c] - 1) * GAP_PX}px)` : null))
+    .filter(Boolean);
+  const height = heights.length ? `max(${heights.join(", ")})` : "0px";
+  return { slots, height };
+}
+
+function Tile({
+  tile,
+  aspect,
+  columns,
+  onVideoAspect,
+}: {
+  tile: BentoTile;
+  aspect: number;
+  columns: number;
+  onVideoAspect: (key: string, aspect: number) => void;
+}) {
   const fill = "block h-full w-full object-cover";
 
   if (isVideo(tile)) {
     const src = videoSource(tile);
     if (!src) return null;
     return (
-      <div className={cell}>
-        <video
-          className={fill}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-label={tile.caption ?? undefined}
-        >
-          <source src={src.url} type={src.mimeType} />
-        </video>
-      </div>
+      <video
+        className={fill}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        aria-label={tile.caption ?? undefined}
+        onLoadedMetadata={(e) => {
+          const { videoWidth, videoHeight } = e.currentTarget;
+          if (videoWidth && videoHeight) onVideoAspect(tile._key, videoWidth / videoHeight);
+        }}
+      >
+        <source src={src.url} type={src.mimeType} />
+      </video>
     );
   }
 
-  // Wide tiles get a bigger source image; 2400px covers a full-width tile on retina.
-  const src = imageUrl(tile, Math.max(800, Math.ceil((2400 * colSpan) / columns)));
+  // 2400px covers a full-width gallery on retina; never go below 800px.
+  const width = Math.max(800, Math.ceil(2400 / columns));
+  const src = imageUrl(tile, width);
   if (!src) return null;
   return (
-    <div className={cell}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- Sanity CDN, sized via URL */}
-      <img
-        src={src}
-        alt={tile.alt ?? ""}
-        loading="lazy"
-        decoding="async"
-        className={fill}
-        style={{ objectPosition: hotspotPosition(tile) }}
-      />
-    </div>
+    // eslint-disable-next-line @next/next/no-img-element -- Sanity CDN, sized via URL
+    <img
+      src={src}
+      alt={tile.alt ?? ""}
+      width={width}
+      height={Math.round(width / aspect)}
+      loading="lazy"
+      decoding="async"
+      className={fill}
+    />
   );
 }
 
 export function BentoGallery({ value }: { value: ProjectBento }) {
-  const tiles = value.items ?? [];
-  if (!tiles.length) return null;
   const columns = [2, 3, 4].includes(value.columns ?? 0) ? (value.columns as number) : 3;
-  const ratio = ROW_RATIO[value.rowShape ?? "4:3"] ?? ROW_RATIO["4:3"];
+  const [videoAspects, setVideoAspects] = useState<Record<string, number>>({});
+
+  const onVideoAspect = useCallback((key: string, aspect: number) => {
+    setVideoAspects((prev) =>
+      Math.abs((prev[key] ?? 0) - aspect) < 1e-3 ? prev : { ...prev, [key]: aspect },
+    );
+  }, []);
+
+  const tiles = useMemo(
+    () =>
+      (value.items ?? []).filter((tile) =>
+        isVideo(tile) ? Boolean(videoSource(tile)) : Boolean(tile.asset),
+      ),
+    [value.items],
+  );
+
+  const aspects = tiles.map((tile) =>
+    isVideo(tile)
+      ? videoAspects[tile._key] ?? VIDEO_FALLBACK_ASPECT
+      : imageAspect(tile) ?? IMAGE_FALLBACK_ASPECT,
+  );
+  const aspectKey = aspects.join(",");
+
+  const { mobile, desktop } = useMemo(() => {
+    const list = aspectKey ? aspectKey.split(",").map(Number) : [];
+    // Typical column widths: ~170px on a phone, ~250–400px on desktop.
+    return {
+      mobile: place(list, MOBILE_COLUMNS, GAP_PX / 170),
+      desktop: place(list, columns, GAP_PX / (1000 / columns)),
+    };
+  }, [aspectKey, columns]);
+
+  if (!tiles.length) return null;
 
   return (
     <div className="w-full [container-type:inline-size]">
       <div
-        className={`grid grid-flow-row-dense ${COLS_CLASS[columns]}`}
+        className={`relative ${COLS_CLASS[columns]} h-[var(--h-m)] min-[670px]:h-[var(--h-d)]`}
         style={
           {
-            "--row-ratio": ratio,
-            gap: GAP_PX,
-            gridTemplateColumns: "repeat(var(--cols), minmax(0, 1fr))",
-            gridAutoRows: `calc((100cqw - (var(--cols) - 1) * ${GAP_PX}px) / var(--cols) * var(--row-ratio))`,
+            "--cw": `calc((100cqw - (var(--cols) - 1) * ${GAP_PX}px) / var(--cols))`,
+            "--h-m": mobile.height,
+            "--h-d": desktop.height,
           } as CSSProperties
         }
       >
-        {tiles.map((tile) => (
-          <Tile key={tile._key} tile={tile} columns={columns} />
-        ))}
+        {tiles.map((tile, i) => {
+          const m = mobile.slots[i];
+          const d = desktop.slots[i];
+          return (
+            <div
+              key={tile._key}
+              className="absolute overflow-hidden [--c:var(--c-m)] [--k:var(--k-m)] [--u:var(--u-m)] min-[670px]:[--c:var(--c-d)] min-[670px]:[--k:var(--k-d)] min-[670px]:[--u:var(--u-d)]"
+              style={
+                {
+                  "--c-m": m.col,
+                  "--u-m": m.units,
+                  "--k-m": m.above,
+                  "--c-d": d.col,
+                  "--u-d": d.units,
+                  "--k-d": d.above,
+                  width: "var(--cw)",
+                  height: `calc(var(--cw) / ${aspects[i]})`,
+                  left: `calc(var(--c) * (var(--cw) + ${GAP_PX}px))`,
+                  top: `calc(var(--u) * var(--cw) + var(--k) * ${GAP_PX}px)`,
+                } as CSSProperties
+              }
+            >
+              <Tile tile={tile} aspect={aspects[i]} columns={columns} onVideoAspect={onVideoAspect} />
+            </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -240,12 +240,11 @@ const mediaProjection = /* groq */ `
   }
 `;
 
-// Bento tiles are images/videos with a column and row span.
+// Masonry gallery (type "bento"): images/videos laid out at their own ratio.
 const bentoProjection = /* groq */ `
   _type == "bento" => {
     columns,
-    rowShape,
-    "items": items[] { ${mediaProjection}, colSpan, rowSpan }
+    "items": items[] { ${mediaProjection} }
   }
 `;
 
