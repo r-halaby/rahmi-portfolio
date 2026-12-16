@@ -48,7 +48,7 @@ export function ProjectPageView({ project }: { project: Project }) {
           </div>
           <div className="-order-1 min-[670px]:order-2">
             <h1>{project.title}</h1>
-            <dl className="mt-1 grid grid-cols-[80px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-1">
+            <dl className="mt-1 grid grid-cols-[80px_minmax(0,1fr)] items-start gap-x-[10px] gap-y-1">
               {project.client && (
                 <>
                   <dt>Client.</dt>
