@@ -25,7 +25,7 @@ function Banner({ project }: { project: Project }) {
 // Layout measured from rahmi.design/index/for-philly-by-philly (1416px wide):
 //   top section 260px down: Summary in a 400px left column; meta block from the
 //   centre (+5px): title, then "Client." / "Category." / "Contributors." with
-//   80px labels, 10px gap, 4px between rows; 16px Arial, -0.02em, 24px leading.
+//   labels at least 80px (widened to fit "Contributors."), 20px gap, 4px between rows; 16px Arial, -0.02em, 24px leading.
 //   Then, 62px below, the Thumbnail as a full-width 16:9 banner; 28px gaps
 //   to the Description (with its inline media) and the Gallery (items at
 //   natural size, 32px apart); 60px to Impact; then the full-screen
@@ -48,7 +48,7 @@ export function ProjectPageView({ project }: { project: Project }) {
           </div>
           <div className="-order-1 min-[670px]:order-2">
             <h1>{project.title}</h1>
-            <dl className="mt-1 grid grid-cols-[80px_minmax(0,1fr)] items-center gap-x-[10px] gap-y-1">
+            <dl className="mt-1 grid grid-cols-[minmax(80px,max-content)_minmax(0,1fr)] items-start gap-x-[20px] gap-y-1">
               {project.client && (
                 <>
                   <dt>Client.</dt>
@@ -64,7 +64,7 @@ export function ProjectPageView({ project }: { project: Project }) {
               {contributors.length > 0 && (
                 <>
                   <dt className="whitespace-nowrap">Contributors.</dt>
-                  <dd className="pl-[7px]">
+                  <dd>
                     <ul>
                       {contributors.map((name, i) => (
                         <li key={`${name}-${i}`}>{name}</li>
